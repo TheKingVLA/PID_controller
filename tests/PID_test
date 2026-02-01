@@ -1,0 +1,62 @@
+#include <iostream>
+#include <vector>
+#include "PID.h"
+#include "matplotlibcpp.h"
+
+namespace plt = matplotlibcpp;
+
+int main()
+{
+    PIDController pid;
+
+    pid.Kp = 3.0f;
+    pid.Ki = 3.0f;
+    pid.Kd = 0.05f;
+    pid.tau = 0.02f;
+    pid.T   = 0.001f;
+    pid.limMin = -10.0f;
+    pid.limMax =  10.0f;
+    pid.limMinInt = -5.0f;
+    pid.limMaxInt =  5.0f;
+
+    pid.init();
+    const float simulation_time = 5.0f; // Seconds
+    const int steps = static_cast<int>(simulation_time / pid.T);
+
+    // Random plant
+    float y = 0.0f;
+    float plantTau = 0.1f;
+    float setpoint = 1.0f;
+
+    // For plotting
+    std::vector<double> t, sp, meas, control;
+
+    for (int i = 0; i < steps; ++i)
+    {
+        float time = i * pid.T;
+
+        float u = pid.update(setpoint, y);
+
+        // Simple first-order plant
+        float dy = (-y + u) / plantTau;
+        y += dy * pid.T;
+
+        t.push_back(time);
+        sp.push_back(setpoint);
+        meas.push_back(y);
+        control.push_back(u);
+    }
+
+    // Plotting
+    plt::figure_size(1200, 700);
+    plt::named_plot("Setpoint", t, sp);
+    plt::named_plot("Measurement", t, meas);
+    plt::named_plot("Control", t, control);
+    plt::xlabel("Time [s]");
+    plt::ylabel("Value");
+    plt::title("PID Controller");
+    plt::legend();
+    plt::grid(true);
+
+    plt::show();
+}
